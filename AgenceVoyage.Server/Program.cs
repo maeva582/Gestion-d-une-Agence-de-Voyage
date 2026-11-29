@@ -1,28 +1,66 @@
+using System.Text;
+using System.Text.Json.Serialization;
 using AgenceVoyage.Server.Data;
+using AgenceVoyage.Server.Infrastructure;
+using AgenceVoyage.Server.Security;
+using AgenceVoyage.Server.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Base de données
 Directory.CreateDirectory("App_Data");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+
+// Réglages des jetons
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+if (jwt.SigningKey.Length < 32)
+{
+    throw new InvalidOperationException("Jwt:SigningKey est absente ou trop courte (32 caractères minimum).");
+}
+
+// Services
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PasswordHasher>();
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// Authentification par jeton JWT
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
-app.UseHttpsRedirection();
-
+app.UseMiddleware<ExceptionMiddleware>();
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
+
+// Comptes de démonstration (seulement si Seed:Enabled est vrai)
+if (app.Configuration.GetValue<bool>("Seed:Enabled"))
+{
+    await SeedData.InitializeAsync(app.Services);
+}
 
 app.Run();
