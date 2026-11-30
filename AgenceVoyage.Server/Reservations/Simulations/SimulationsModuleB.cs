@@ -57,7 +57,7 @@ public class DepartServiceSimule : IDepartService
             : Enumerable.Range(1, depart.NombrePlacesTotal)
                 .Select(numero => new SiegeDto
                 {
-                    Id = departId * 1000 + numero,
+                    Id = numero,
                     Numero = numero,
                     Rangee = (numero - 1) / 4 + 1,
                     Colonne = (numero - 1) % 4 + 1
