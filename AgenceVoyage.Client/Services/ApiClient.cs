@@ -20,15 +20,22 @@ public sealed class ApiClient
     };
 
     private readonly HttpClient _http;
-
+    
     public ApiClient(string baseUrl)
+{
+    // Serveur local : inutile de chercher un proxy (cela peut figer l'écran).
+    var handler = new SocketsHttpHandler
     {
-        _http = new HttpClient
-        {
-            BaseAddress = new Uri(baseUrl),
-            Timeout = TimeSpan.FromSeconds(20)
-        };
-    }
+        UseProxy = false,
+        ConnectTimeout = TimeSpan.FromSeconds(5)
+    };
+
+    _http = new HttpClient(handler)
+    {
+        BaseAddress = new Uri(baseUrl),
+        Timeout = TimeSpan.FromSeconds(20)
+    };
+}
 
     public string BaseUrl => _http.BaseAddress!.ToString();
 
