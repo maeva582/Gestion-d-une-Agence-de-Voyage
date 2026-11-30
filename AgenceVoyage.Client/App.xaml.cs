@@ -5,9 +5,9 @@ namespace AgenceVoyage.Client;
 
 public partial class App : Application
 {
-    // Adresse du serveur : variable d'environnement AGENCE_SERVER, sinon http://localhost:5100
+    // Adresse du serveur : variable d'environnement AGENCE_SERVER, sinon http://localhost:5124
     public static ApiClient Api { get; } =
-        new(Environment.GetEnvironmentVariable("AGENCE_SERVER") ?? "http://localhost:5100");
+        new(Environment.GetEnvironmentVariable("AGENCE_SERVER") ?? "http://localhost:5124");
 
     // Utilisateur actuellement connecté (en mémoire).
     public static SessionService Session { get; } = new();
