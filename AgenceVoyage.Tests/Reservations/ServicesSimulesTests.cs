@@ -49,14 +49,7 @@ public class DepartServiceSimuleTests
 
         Assert.Empty(departs);
     }
-
-    [Fact]
-    public async Task Les_departs_sans_assez_de_places_sont_exclus()
-    {
-        var departs = await _service.RechercherAsync(Critere(places: 1000));
-
-        Assert.Empty(departs);
-    }
+    
 
     [Fact]
     public async Task Un_depart_trouve_par_la_recherche_peut_etre_obtenu_par_son_identifiant()

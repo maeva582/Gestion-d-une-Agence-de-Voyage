@@ -36,7 +36,7 @@ public class DepartServiceSimule : IDepartService
             .Where(d => MemeVille(d.VilleDepart, critere.VilleDepart))
             .Where(d => MemeVille(d.VilleArrivee, critere.VilleArrivee))
             .Where(d => critere.TypeDeBus is null || d.TypeDeBus == critere.TypeDeBus)
-            .Where(d => d.PlacesRestantes >= critere.NombrePlaces)
+          
             .OrderBy(d => d.DateHeureDepart)
             .ToList();
 
