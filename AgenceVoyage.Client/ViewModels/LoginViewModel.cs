@@ -35,25 +35,29 @@ public partial class LoginViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    [RelayCommand]
-    private async Task SubmitAsync()
-    {
-        ErrorMessage = "";
-        try
-        {
-            AuthResponse response = IsRegisterMode
-                ? await App.Api.RegisterAsync(new RegisterRequest(Nom, Prenom, Email, Telephone, Password))
-                : await App.Api.LoginAsync(new LoginRequest(Email, Password));
+   [RelayCommand]
+private async Task SubmitAsync()
+{
+    ErrorMessage = "";
+    var register = IsRegisterMode;
+    var (email, password, nom, prenom, telephone) = (Email, Password, Nom, Prenom, Telephone);
 
-            App.Api.SetToken(response.AccessToken);
-            App.Session.Start(response);
-            LoggedIn?.Invoke();
-        }
-        catch (ApiException ex)
-        {
-            ErrorMessage = ex.Message;
-        }
+    try
+    {
+        // Task.Run : l'appel réseau se fait hors du thread de l'écran, qui reste fluide.
+        AuthResponse response = await Task.Run(() => register
+            ? App.Api.RegisterAsync(new RegisterRequest(nom, prenom, email, telephone, password))
+            : App.Api.LoginAsync(new LoginRequest(email, password)));
+
+        App.Api.SetToken(response.AccessToken);
+        App.Session.Start(response);
+        LoggedIn?.Invoke();
     }
+    catch (ApiException ex)
+    {
+        ErrorMessage = ex.Message;
+    }
+}
 
     [RelayCommand]
     private void ToggleMode()
