@@ -89,7 +89,28 @@
             <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" />
 
             <TextBlock Style="{StaticResource FieldLabel}" Text="Mot de passe" />
-            <PasswordBox x:Name="PasswordInput" />
+            <Grid>
+    <PasswordBox x:Name="PasswordInput"
+                 Padding="10,8,42,8"
+                 PasswordChanged="PasswordInput_PasswordChanged"/>
+
+    <TextBox x:Name="PasswordVisibleInput"
+             Visibility="Collapsed"
+             Padding="10,8,42,8"
+             Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}"/>
+
+    <Button x:Name="TogglePasswordButton"
+            Content="👁"
+            Width="36"
+            Height="32"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Background="Transparent"
+            BorderThickness="0"
+            Foreground="White"
+            Cursor="Hand"
+            Click="OnTogglePasswordVisibility"/>
+</Grid>
 
             <TextBlock Text="{Binding ErrorMessage}" Foreground="#F87171" TextWrapping="Wrap"
                        Margin="0,14,0,0"
