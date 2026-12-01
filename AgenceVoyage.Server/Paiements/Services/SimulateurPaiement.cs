@@ -1,5 +1,5 @@
 using AgenceVoyage.Shared.Paiements.Dtos;
-using AgenceVoyage.Shared.Paiements.Enums;
+using AgenceVoyage.Shared;
 
 namespace AgenceVoyage.Server.Paiements.Services;
 
@@ -9,7 +9,7 @@ namespace AgenceVoyage.Server.Paiements.Services;
 /// - Mobile Money : numéro de 9 chiffres commençant par 6 ;
 ///   un numéro qui se termine par 000 simule un solde insuffisant ;
 /// - carte : numéro de 16 chiffres ; une carte qui se termine par 0000 est refusée ;
-/// - si le délai de 30 minutes de la réservation est dépassé, le paiement expire.
+/// - si le délai de 30 minutes de la réservation est dépassé, le paiement est refusé.
 /// </summary>
 public class SimulateurPaiement : IPasserellePaiement
 {
@@ -37,13 +37,13 @@ public class SimulateurPaiement : IPasserellePaiement
 			return Echec("Le montant à payer doit être supérieur à 0.", maintenant);
 
 		if (maintenant > demande.ExpireLe)
-			return Resultat(StatutPaiement.Expire, null,
+			return Resultat(StatutPaiement.Echoue, null,
 				"Le délai de 30 minutes est dépassé : la réservation est annulée et les sièges sont libérés.",
 				maintenant);
 
 		return demande.Mode switch
 		{
-			ModePaiement.OrangeMoney or ModePaiement.MtnMobileMoney => PayerMobileMoney(demande, maintenant),
+			ModePaiement.MobileMoney => PayerMobileMoney(demande, maintenant),
 			ModePaiement.Carte => PayerCarte(demande, maintenant),
 			_ => Echec("Mode de paiement inconnu.", maintenant)
 		};
@@ -59,7 +59,7 @@ public class SimulateurPaiement : IPasserellePaiement
 		if (telephone.EndsWith("000"))
 			return Echec("Solde insuffisant (simulation).", maintenant);
 
-		return Resultat(StatutPaiement.Confirme, NouvelleReference("MM"),
+		return Resultat(StatutPaiement.Reussi, NouvelleReference("MM"),
 			$"Paiement de {demande.MontantFcfa} FCFA confirmé.", maintenant);
 	}
 
@@ -73,7 +73,7 @@ public class SimulateurPaiement : IPasserellePaiement
 		if (carte.EndsWith("0000"))
 			return Echec("Carte refusée par la banque (simulation).", maintenant);
 
-		return Resultat(StatutPaiement.Confirme, NouvelleReference("CB"),
+		return Resultat(StatutPaiement.Reussi, NouvelleReference("CB"),
 			$"Paiement de {demande.MontantFcfa} FCFA confirmé.", maintenant);
 	}
 

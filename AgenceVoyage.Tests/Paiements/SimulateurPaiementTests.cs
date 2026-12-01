@@ -1,6 +1,6 @@
 using AgenceVoyage.Server.Paiements.Services;
 using AgenceVoyage.Shared.Paiements.Dtos;
-using AgenceVoyage.Shared.Paiements.Enums;
+using AgenceVoyage.Shared;
 using Xunit;
 
 namespace AgenceVoyage.Tests.Paiements;
@@ -21,20 +21,20 @@ public class SimulateurPaiementTests
 		};
 
 	[Theory]
-	[InlineData(ModePaiement.OrangeMoney, "690123456")]
-	[InlineData(ModePaiement.MtnMobileMoney, "670123456")]
-	public async Task Mobile_Money_valide_est_confirme(ModePaiement mode, string telephone)
+	[InlineData("690123456")] // Orange
+	[InlineData("670123456")] // MTN
+	public async Task Mobile_Money_valide_est_confirme(string telephone)
 	{
-		var resultat = await _simulateur.DemanderPaiementAsync(Demande(mode, telephone));
+		var resultat = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.MobileMoney, telephone));
 
-		Assert.Equal(StatutPaiement.Confirme, resultat.Statut);
+		Assert.Equal(StatutPaiement.Reussi, resultat.Statut);
 		Assert.False(string.IsNullOrEmpty(resultat.RefOperateur));
 	}
 
 	[Fact]
 	public async Task Numero_qui_finit_par_000_simule_un_solde_insuffisant()
 	{
-		var resultat = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.OrangeMoney, "690123000"));
+		var resultat = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.MobileMoney, "690123000"));
 
 		Assert.Equal(StatutPaiement.Echoue, resultat.Statut);
 	}
@@ -45,7 +45,7 @@ public class SimulateurPaiementTests
 	[InlineData("69012345a")]
 	public async Task Numero_invalide_est_refuse(string telephone)
 	{
-		var resultat = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.OrangeMoney, telephone));
+		var resultat = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.MobileMoney, telephone));
 
 		Assert.Equal(StatutPaiement.Echoue, resultat.Statut);
 	}
@@ -56,16 +56,17 @@ public class SimulateurPaiementTests
 		var ok = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.Carte, carte: "4111 1111 1111 1111"));
 		var refus = await _simulateur.DemanderPaiementAsync(Demande(ModePaiement.Carte, carte: "4111111111110000"));
 
-		Assert.Equal(StatutPaiement.Confirme, ok.Statut);
+		Assert.Equal(StatutPaiement.Reussi, ok.Statut);
 		Assert.Equal(StatutPaiement.Echoue, refus.Statut);
 	}
 
 	[Fact]
-	public async Task Apres_30_minutes_le_paiement_expire()
+	public async Task Apres_30_minutes_le_paiement_est_refuse()
 	{
 		var resultat = await _simulateur.DemanderPaiementAsync(
-			Demande(ModePaiement.OrangeMoney, "690123456", minutesRestantes: -1));
+			Demande(ModePaiement.MobileMoney, "690123456", minutesRestantes: -1));
 
-		Assert.Equal(StatutPaiement.Expire, resultat.Statut);
+		Assert.Equal(StatutPaiement.Echoue, resultat.Statut);
+		Assert.Contains("30 minutes", resultat.Message);
 	}
 }

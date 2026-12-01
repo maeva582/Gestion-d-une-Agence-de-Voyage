@@ -1,5 +1,3 @@
-using AgenceVoyage.Shared.Paiements.Enums;
-
 namespace AgenceVoyage.Shared.Paiements.Dtos;
 
 /// <summary>Demande de paiement envoyée à l'opérateur (ou au simulateur).</summary>
@@ -13,7 +11,7 @@ public class DemandePaiementDto
 
 	public ModePaiement Mode { get; set; }
 
-	/// <summary>Numéro Mobile Money (9 chiffres, ex. 690000001). Vide pour la carte.</summary>
+	/// <summary>Numéro Mobile Money Orange ou MTN (9 chiffres, ex. 690000001). Vide pour la carte.</summary>
 	public string? Telephone { get; set; }
 
 	/// <summary>Numéro de carte (16 chiffres). Vide pour Mobile Money.</summary>

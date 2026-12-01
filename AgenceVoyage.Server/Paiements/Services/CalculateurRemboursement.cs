@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Shared.Paiements.Dtos;
 using AgenceVoyage.Shared.Paiements.Enums;
 
@@ -45,8 +46,8 @@ public class CalculateurRemboursement
 			MontantRembourseFcfa = montant,
 			NecessiteValidationAdmin = validationAdmin,
 			StatutInitial = validationAdmin
-				? StatutRemboursement.EnAttenteValidation
-				: StatutRemboursement.AVerser,
+				? StatutRemboursement.EnAttente
+				: StatutRemboursement.Valide,
 			Explication = explication
 		};
 	}

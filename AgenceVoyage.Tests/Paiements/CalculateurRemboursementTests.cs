@@ -1,6 +1,7 @@
 using AgenceVoyage.Server.Paiements.Services;
 using AgenceVoyage.Shared.Paiements.Dtos;
 using AgenceVoyage.Shared.Paiements.Enums;
+using AgenceVoyage.Shared;
 using Xunit;
 
 namespace AgenceVoyage.Tests.Paiements;
@@ -50,7 +51,7 @@ public class CalculateurRemboursementTests
 		var resultat = Annuler(70000, 72); // 80 % = 56 000
 
 		Assert.True(resultat.NecessiteValidationAdmin);
-		Assert.Equal(StatutRemboursement.EnAttenteValidation, resultat.StatutInitial);
+		Assert.Equal(StatutRemboursement.EnAttente, resultat.StatutInitial);
 	}
 
 	[Fact]
@@ -59,7 +60,7 @@ public class CalculateurRemboursementTests
 		var resultat = Annuler(62500, 72); // 80 % = 50 000
 
 		Assert.False(resultat.NecessiteValidationAdmin);
-		Assert.Equal(StatutRemboursement.AVerser, resultat.StatutInitial);
+		Assert.Equal(StatutRemboursement.Valide, resultat.StatutInitial);
 	}
 
 	[Fact]
