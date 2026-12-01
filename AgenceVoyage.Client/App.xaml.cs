@@ -1,18 +1,27 @@
-using System.Windows;
-using System.Windows.Markup;
+﻿using System.Windows;
+using AgenceVoyage.Client.Services;
 
 namespace AgenceVoyage.Client;
 
 public partial class App : Application
 {
-    /// <summary>Adresse du serveur API (AgenceVoyage.Server). Doit correspondre à celle de Program.cs du serveur.</summary>
-    public const string AdresseServeur = "http://localhost:5080/";
+    // Adresse du serveur : variable d'environnement AGENCE_SERVER, sinon http://localhost:5124
+    public static ApiClient Api { get; } =
+        new(Environment.GetEnvironmentVariable("AGENCE_SERVER") ?? "http://localhost:5124");
 
-    public App()
+    // Utilisateur actuellement connecté (en mémoire).
+    public static SessionService Session { get; } = new();
+
+    protected override void OnStartup(StartupEventArgs e)
     {
-        // Dates, calendrier et nombres affichés à la française
-        FrameworkElement.LanguageProperty.OverrideMetadata(
-            typeof(FrameworkElement),
-            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage("fr-FR")));
+        base.OnStartup(e);
+        ShowLogin();
+    }
+
+    public static void ShowLogin()
+    {
+        var login = new Views.LoginWindow();
+        Application.Current.MainWindow = login;
+        login.Show();
     }
 }

@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Server.Reservations.Models;
 using AgenceVoyage.Server.Reservations.Validations;
 using AgenceVoyage.Shared.Reservations.Contrats;
@@ -254,7 +255,7 @@ public class ServiceReservations
         {
             ClientId = clientId,
             DepartId = depart.Id,
-            Statut = StatutReservation.EnAttentePaiement,
+            Statut = StatutReservation.EnAttente,
             DateCreation = maintenant,
             ExpireLe = blocage.ExpireLe!.Value,
             NomLigne = depart.NomLigne,
@@ -334,7 +335,7 @@ public class ServiceReservations
         if (reservation.Statut == StatutReservation.Confirmee)
             return new ResultatOperationDto { Succes = true, Message = "Réservation déjà confirmée." };
 
-        if (reservation.Statut != StatutReservation.EnAttentePaiement)
+        if (reservation.Statut != StatutReservation.EnAttente)
             return Echec($"La réservation est « {reservation.Statut} » : elle ne peut plus être confirmée.");
 
         bool sieges = await _serviceSieges.ConfirmerAsync(reservation.DepartId, reservation.ClientId, reservation.SiegeIds);
@@ -574,7 +575,7 @@ public class ServiceReservations
 
         switch (reservation.Statut)
         {
-            case StatutReservation.EnAttentePaiement:
+            case StatutReservation.EnAttente:
                 apercu = new ApercuAnnulationDto
                 {
                     AnnulationPossible = true,

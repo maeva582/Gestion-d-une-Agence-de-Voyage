@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using System.Windows.Threading;

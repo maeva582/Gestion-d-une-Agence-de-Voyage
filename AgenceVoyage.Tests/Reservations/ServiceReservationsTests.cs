@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Server.Reservations.Services;
 using AgenceVoyage.Server.Reservations.Simulations;
 using AgenceVoyage.Shared.Reservations.Contrats;
@@ -98,7 +99,7 @@ public class ServiceReservationsTests
 
         Assert.True(resultat.Succes);
         var reservation = resultat.Reservation!;
-        Assert.Equal(StatutReservation.EnAttentePaiement, reservation.Statut);
+        Assert.Equal(StatutReservation.EnAttente, reservation.Statut);
         Assert.Equal(5000, reservation.MontantTotalFcfa);
         Assert.Equal(_horloge.Maintenant.AddMinutes(30), reservation.ExpireLe);
 

@@ -1,6 +1,8 @@
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AgenceVoyage.Shared.Reservations.Contrats;
 using AgenceVoyage.Shared.Reservations.Dtos;
 
@@ -9,17 +11,25 @@ namespace AgenceVoyage.Client.Services;
 /// <summary>Parle au serveur AgenceVoyage.Server en HTTP et JSON.</summary>
 public class HttpReservationApi : IReservationApi
 {
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        // Le serveur de A envoie les énumérations en texte ("Confirmee"), pas en nombre
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     private readonly HttpClient _http;
 
-    public HttpReservationApi(string adresseServeur)
+    public HttpReservationApi(string adresseServeur, string? jeton = null)
     {
         _http = new HttpClient
         {
             BaseAddress = new Uri(adresseServeur),
             Timeout = TimeSpan.FromSeconds(15)
         };
+
+        // Jeton JWT de la personne connectée (obtenu via la connexion du module A)
+        if (jeton is not null)
+            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jeton);
     }
 
     // ---------------- Méthodes outils ----------------

@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Server.Reservations.Services;
 using AgenceVoyage.Server.Reservations.Simulations;
 using AgenceVoyage.Shared.Reservations.Dtos;

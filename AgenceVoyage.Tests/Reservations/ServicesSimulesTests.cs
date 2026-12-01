@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Server.Reservations.Simulations;
 using AgenceVoyage.Shared.Reservations.Contrats;
 using AgenceVoyage.Shared.Reservations.Enums;

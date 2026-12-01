@@ -1,0 +1,4 @@
+Supprimer apres extraction :
+AgenceVoyage.Shared/Reservations/Enums/CategoriePassager.cs
+AgenceVoyage.Shared/Reservations/Enums/StatutReservation.cs
+AgenceVoyage.Shared/Reservations/Enums/TypeBus.cs

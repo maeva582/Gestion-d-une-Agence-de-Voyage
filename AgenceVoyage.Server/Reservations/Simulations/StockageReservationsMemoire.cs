@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Server.Reservations.Models;
 using AgenceVoyage.Server.Reservations.Services;
 using AgenceVoyage.Shared.Reservations.Enums;
@@ -44,7 +45,7 @@ public class StockageReservationsMemoire : IStockageReservations
         lock (_verrou)
         {
             IReadOnlyList<Reservation> liste = _reservations
-                .Where(r => r.Statut == StatutReservation.EnAttentePaiement)
+                .Where(r => r.Statut == StatutReservation.EnAttente)
                 .ToList();
             return Task.FromResult(liste);
         }

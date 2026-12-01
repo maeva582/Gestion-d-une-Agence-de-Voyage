@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using System.Windows;
 using System.Windows.Media;
 using AgenceVoyage.Client.Helpers;
@@ -225,9 +226,9 @@ public class ReservationItem
     public string StatutTexte => Formats.LibelleStatut(Reservation.Statut);
     public string TotalTexte => Formats.Fcfa(Reservation.MontantTotalFcfa);
 
-    public bool PeutAnnuler => Reservation.Statut is StatutReservation.EnAttentePaiement or StatutReservation.Confirmee;
+    public bool PeutAnnuler => Reservation.Statut is StatutReservation.EnAttente or StatutReservation.Confirmee;
     public bool PeutModifier => Reservation.Statut == StatutReservation.Confirmee;
-    public bool PeutPayer => Reservation.Statut == StatutReservation.EnAttentePaiement;
+    public bool PeutPayer => Reservation.Statut == StatutReservation.EnAttente;
 
     public string DelaiPaiementTexte =>
         PeutPayer ? $"À payer avant {Formats.DateHeure(Reservation.ExpireLe)}" : string.Empty;

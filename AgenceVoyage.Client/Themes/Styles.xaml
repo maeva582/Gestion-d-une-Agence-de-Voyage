@@ -49,18 +49,6 @@
         <Setter Property="Margin" Value="0,8,0,0"/>
     </Style>
 
-    <!-- ============ Champs de saisie ============ -->
-    <Style TargetType="TextBox">
-        <Setter Property="Padding" Value="6,5"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushLight}"/>
-    </Style>
-
-    <Style TargetType="ComboBox">
-        <Setter Property="Padding" Value="6,5"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-
     <!-- ============ Cartes ============ -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="White"/>

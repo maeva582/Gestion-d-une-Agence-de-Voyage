@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using AgenceVoyage.Shared.Reservations.Enums;
 
 namespace AgenceVoyage.Shared.Reservations.Dtos;

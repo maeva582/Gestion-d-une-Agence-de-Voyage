@@ -1,3 +1,4 @@
+using AgenceVoyage.Shared;
 using System.Globalization;
 using AgenceVoyage.Shared.Reservations.Enums;
 
@@ -18,7 +19,7 @@ public static class Formats
 
     public static string LibelleStatut(StatutReservation statut) => statut switch
     {
-        StatutReservation.EnAttentePaiement => "En attente de paiement",
+        StatutReservation.EnAttente => "En attente de paiement",
         StatutReservation.Confirmee => "Confirmée",
         StatutReservation.Annulee => "Annulée",
         StatutReservation.Expiree => "Expirée",

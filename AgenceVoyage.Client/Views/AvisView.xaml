@@ -1,6 +1,10 @@
 <UserControl x:Class="AgenceVoyage.Client.Views.AvisView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/AgenceVoyage.Client;component/Themes/ChampsReservation.xaml"/>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24,20,24,24">
             <TextBlock Style="{StaticResource TitrePage}" Text="Avis &amp; notes"/>

@@ -1,67 +1,85 @@
-<Window x:Class="AgenceVoyage.Client.MainWindow"
+﻿<Window x:Class="AgenceVoyage.Client.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:AgenceVoyage.Client.ViewModels"
-        xmlns:views="clr-namespace:AgenceVoyage.Client.Views"
-        Title="Horizon Voyages - Espace Client"
-        Height="800" Width="1320" MinHeight="620" MinWidth="1050"
+        Title="MELB Voyage" Width="1100" Height="680" MinWidth="900" MinHeight="560"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BackgroundBrush}">
-
-    <!-- Chaque ViewModel est affiché avec sa vue -->
+        Background="#F3F8F7" FontFamily="Segoe UI" FontSize="14">
     <Window.Resources>
-        <DataTemplate DataType="{x:Type vm:ReserverViewModel}">
-            <views:ReserverView/>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:MesReservationsViewModel}">
-            <views:MesReservationsView/>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:HistoriqueViewModel}">
-            <views:HistoriqueView/>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:ListeAttenteViewModel}">
-            <views:ListeAttenteView/>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:AvisViewModel}">
-            <views:AvisView/>
-        </DataTemplate>
+        <Style x:Key="NavItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="#D5ECE9" />
+            <Setter Property="Padding" Value="14,11" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#145558" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#12998F" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#7EE0D3" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="0,6">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="230"/>
-            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Menu de gauche -->
-        <Border Background="{StaticResource SidebarBrush}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="20,28,20,28">
-                    <TextBlock Text="Horizon" Foreground="White" FontSize="26" FontWeight="Bold"/>
-                    <TextBlock Text="Voyages" Foreground="White" FontSize="26" FontWeight="Bold"/>
-                    <TextBlock Text="Voyagez en toute confiance" Foreground="#B9CCEB" FontSize="12" Margin="0,6,0,0"/>
+        <Border Grid.Column="0" Background="#0B3B3C">
+            <DockPanel Margin="16,24">
+                <StackPanel DockPanel.Dock="Top" Margin="6,0,0,24">
+                    <TextBlock Text="MELB Voyage" FontSize="20" FontWeight="Bold" Foreground="White" />
+                    <TextBlock Text="Voyagez en toute confiance" FontSize="12" Foreground="#9FD3CE" Margin="0,2,0,0" />
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Top">
-                    <RadioButton GroupName="Menu" Style="{StaticResource NavButton}" IsChecked="True"
-                                 Content="Réserver un voyage" Command="{Binding AllerReserverCommand}"/>
-                    <RadioButton GroupName="Menu" Style="{StaticResource NavButton}"
-                                 Content="Mes réservations" Command="{Binding AllerReservationsCommand}"/>
-                    <RadioButton GroupName="Menu" Style="{StaticResource NavButton}"
-                                 Content="Liste d'attente" Command="{Binding AllerListeAttenteCommand}"/>
-                    <RadioButton GroupName="Menu" Style="{StaticResource NavButton}"
-                                 Content="Historique" Command="{Binding AllerHistoriqueCommand}"/>
-                    <RadioButton GroupName="Menu" Style="{StaticResource NavButton}"
-                                 Content="Avis &amp; notes" Command="{Binding AllerAvisCommand}"/>
-                    <!-- « Mon profil » et « Déconnexion » appartiennent au module A (authentification) -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="6,16,6,0">
+                    <TextBlock x:Name="UserNameText" FontWeight="SemiBold" Foreground="White" />
+                    <TextBlock x:Name="UserRoleText" FontSize="12" Foreground="#9FD3CE" Margin="0,2,0,10" />
+                    <Button Style="{StaticResource LinkButton}" Content="Se déconnecter"
+                            HorizontalAlignment="Left" Click="OnLogout" />
                 </StackPanel>
 
-                <TextBlock VerticalAlignment="Bottom" Margin="20" Foreground="#B9CCEB" FontSize="12"
-                           TextWrapping="Wrap" Text="Plus qu'un voyage, une expérience !"/>
+                <ListBox x:Name="NavList" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ItemContainerStyle="{StaticResource NavItemStyle}"
+                         SelectionChanged="OnNavChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Title}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </DockPanel>
         </Border>
 
-        <!-- Page courante -->
-        <ContentControl Grid.Column="1" Content="{Binding PageCourante}"/>
+        <ContentControl x:Name="ContentHost" Grid.Column="1" Margin="32" />
     </Grid>
 </Window>

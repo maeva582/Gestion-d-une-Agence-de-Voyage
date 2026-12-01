@@ -1,0 +1,12 @@
+<UserControl x:Class="AgenceVoyage.Client.Views.PlaceholderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="480">
+            <TextBlock x:Name="TitleText" FontSize="26" FontWeight="Bold" Foreground="#0B2A33"
+                       TextWrapping="Wrap" TextAlignment="Center" />
+            <TextBlock x:Name="InfoText" Margin="0,10,0,0" FontSize="14" Foreground="#3F5F5E"
+                       TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+    </Grid>
+</UserControl>
