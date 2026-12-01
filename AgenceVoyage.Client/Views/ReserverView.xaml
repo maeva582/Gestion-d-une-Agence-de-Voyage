@@ -9,23 +9,38 @@
         <StackPanel Margin="24,20,24,24">
 
             <!-- Bandeau d'accueil (écran 1) -->
-            <Border CornerRadius="12" Padding="28,24" Margin="0,0,0,16">
+            <Border CornerRadius="18" Padding="32,28,32,64" Margin="0,0,0,0">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0A2F66" Offset="0"/>
-                        <GradientStop Color="#1E88E5" Offset="1"/>
+                        <GradientStop Color="#0B3B3C" Offset="0"/>
+                        <GradientStop Color="#12998F" Offset="1"/>
                     </LinearGradientBrush>
                 </Border.Background>
+                <Grid>
+                <Canvas Width="250" Height="110" HorizontalAlignment="Right" VerticalAlignment="Bottom" Opacity="0.9">
+                    <Ellipse Canvas.Left="150" Canvas.Top="-60" Width="150" Height="150" Fill="White" Opacity="0.08"/>
+                    <Border Canvas.Left="40" Canvas.Top="34" Width="190" Height="54" CornerRadius="12" Background="White"/>
+                    <Border Canvas.Left="56" Canvas.Top="46" Width="28" Height="20" CornerRadius="3" Background="#12998F"/>
+                    <Border Canvas.Left="92" Canvas.Top="46" Width="28" Height="20" CornerRadius="3" Background="#12998F"/>
+                    <Border Canvas.Left="128" Canvas.Top="46" Width="28" Height="20" CornerRadius="3" Background="#12998F"/>
+                    <Border Canvas.Left="164" Canvas.Top="46" Width="50" Height="20" CornerRadius="3" Background="#12998F"/>
+                    <Ellipse Canvas.Left="70" Canvas.Top="78" Width="26" Height="26" Fill="#0B3B3C"/>
+                    <Ellipse Canvas.Left="170" Canvas.Top="78" Width="26" Height="26" Fill="#0B3B3C"/>
+                </Canvas>
                 <StackPanel>
                     <TextBlock Text="Réservez votre voyage facilement et rapidement !"
                                Foreground="White" FontSize="26" FontWeight="Bold" TextWrapping="Wrap"/>
                     <TextBlock Text="Choisissez votre trajet, vos sièges, puis payez en toute sécurité."
-                               Foreground="#DCE9FA" FontSize="14" Margin="0,6,0,0"/>
+                               Foreground="#CFEDE9" FontSize="14" Margin="0,6,0,0"/>
                 </StackPanel>
+                </Grid>
             </Border>
 
-            <!-- Recherche de voyage (écran 2) -->
-            <Border Style="{StaticResource Card}">
+            <!-- Recherche de voyage (écran 2) : la carte chevauche le bandeau -->
+            <Border Style="{StaticResource Card}" Margin="20,-44,20,16">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.12" Color="#0B3B3C"/>
+                </Border.Effect>
                 <StackPanel>
                     <TextBlock Style="{StaticResource Titre}" Text="Recherche de voyage"/>
                     <Grid>
@@ -133,7 +148,7 @@
                             <TextBlock Text="Occupé" FontSize="11" Margin="0,0,10,0"/>
                             <Border Width="12" Height="12" CornerRadius="3" Background="#F59A23" Margin="0,2,4,0"/>
                             <TextBlock Text="Bloqué" FontSize="11" Margin="0,0,10,0"/>
-                            <Border Width="12" Height="12" CornerRadius="3" Background="#1E88E5" Margin="0,2,4,0"/>
+                            <Border Width="12" Height="12" CornerRadius="3" Background="#12998F" Margin="0,2,4,0"/>
                             <TextBlock Text="Sélectionné" FontSize="11"/>
                         </WrapPanel>
 

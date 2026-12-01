@@ -2,18 +2,18 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ============ Couleurs ============ -->
-    <SolidColorBrush x:Key="PrimaryBrush" Color="#1565C0"/>
-    <SolidColorBrush x:Key="PrimaryDarkBrush" Color="#0D47A1"/>
-    <SolidColorBrush x:Key="SidebarBrush" Color="#0A2F66"/>
-    <SolidColorBrush x:Key="BackgroundBrush" Color="#F2F5FA"/>
-    <SolidColorBrush x:Key="BorderBrushLight" Color="#DDE4EE"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#1E2A3A"/>
-    <SolidColorBrush x:Key="MutedBrush" Color="#6B7A90"/>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#12998F"/>
+    <SolidColorBrush x:Key="PrimaryDarkBrush" Color="#0E7A72"/>
+    <SolidColorBrush x:Key="SidebarBrush" Color="#0B3B3C"/>
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#F3F8F7"/>
+    <SolidColorBrush x:Key="BorderBrushLight" Color="#D7E7E4"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#0B2A33"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#5B7773"/>
     <SolidColorBrush x:Key="DangerBrush" Color="#C62828"/>
     <SolidColorBrush x:Key="DangerDarkBrush" Color="#8E1B1B"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="#2E7D32"/>
     <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#FFF3E0"/>
-    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#E3F0FF"/>
+    <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#E0F4F1"/>
 
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
@@ -54,8 +54,8 @@
         <Setter Property="Background" Value="White"/>
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushLight}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="10"/>
-        <Setter Property="Padding" Value="16"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="18"/>
         <Setter Property="Margin" Value="0,0,0,16"/>
     </Style>
 
@@ -69,7 +69,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -95,7 +95,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10"
                             BorderBrush="{StaticResource PrimaryBrush}" BorderThickness="1"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -122,7 +122,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -179,7 +179,7 @@
                             <Setter TargetName="Bd" Property="Background" Value="#1E4F9A"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1565C0"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#12998F"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

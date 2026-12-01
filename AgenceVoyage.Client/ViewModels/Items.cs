@@ -42,7 +42,7 @@ public class SeatItem : ViewModelBase
     private static readonly Brush Vert = Creer("#2E9E4F");
     private static readonly Brush Rouge = Creer("#D32F2F");
     private static readonly Brush Orange = Creer("#F59A23");
-    private static readonly Brush Bleu = Creer("#1E88E5");
+    private static readonly Brush Bleu = Creer("#12998F");
 
     private bool _estSelectionne;
 
