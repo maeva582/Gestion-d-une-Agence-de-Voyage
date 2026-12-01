@@ -1,0 +1,38 @@
+<UserControl x:Class="AgenceVoyage.Client.Views.ListeAttenteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20,24,24">
+            <TextBlock Style="{StaticResource TitrePage}" Text="Liste d'attente"/>
+
+            <TextBlock Style="{StaticResource Discret}" Text="{Binding Message}" Margin="0,0,0,12"
+                       Visibility="{Binding AMessage, Converter={StaticResource BoolVis}}"/>
+
+            <ItemsControl ItemsSource="{Binding Inscriptions}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="16,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Titre}" FontSize="17" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding DepartTexte}" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding PlacesTexte}" Style="{StaticResource Discret}" FontSize="12"/>
+                                    <TextBlock Text="{Binding StatutTexte}" FontWeight="SemiBold" Margin="0,4,0,0"
+                                               Foreground="{StaticResource PrimaryBrush}"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Quitter la liste" VerticalAlignment="Center"
+                                        Style="{StaticResource DangerButton}"
+                                        Command="{Binding DataContext.QuitterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
