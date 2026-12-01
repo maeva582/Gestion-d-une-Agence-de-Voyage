@@ -9,12 +9,15 @@ namespace AgenceVoyage.Server.Reservations.Services;
 
 /// <summary>
 /// Crée et suit les réservations : de la demande du client jusqu'à la confirmation
-/// du paiement (module D) ou l'expiration.
+/// du paiement (module D), l'expiration, la modification ou l'annulation.
 /// </summary>
 public class ServiceReservations
 {
     /// <summary>Poids maximum d'un bagage en soute. À confirmer avec l'équipe.</summary>
     public const int PoidsMaxSouteKg = 30;
+
+    /// <summary>En dessous de ce nombre d'heures avant le départ, les sièges ne peuvent plus être modifiés.</summary>
+    public const int HeuresMinModification = 12;
 
     private readonly IDepartService _departService;
     private readonly IPromotionService _promotionService;
@@ -23,8 +26,11 @@ public class ServiceReservations
     private readonly ServiceSieges _serviceSieges;
     private readonly IStockageReservations _stockage;
     private readonly IHorloge _horloge;
+    private readonly IRemboursementService? _remboursementService;
+    private readonly ServiceListeAttente? _listeAttente;
 
     private readonly CalculateurPrix _calculateur = new();
+    private readonly CalculateurRemboursement _calculateurRemboursement = new();
     private readonly ValidateurPassagers _validateurPassagers = new();
 
     public ServiceReservations(
@@ -34,7 +40,9 @@ public class ServiceReservations
         IPaiementService paiementService,
         ServiceSieges serviceSieges,
         IStockageReservations stockage,
-        IHorloge horloge)
+        IHorloge horloge,
+        IRemboursementService? remboursementService = null,
+        ServiceListeAttente? listeAttente = null)
     {
         _departService = departService;
         _promotionService = promotionService;
@@ -43,6 +51,80 @@ public class ServiceReservations
         _serviceSieges = serviceSieges;
         _stockage = stockage;
         _horloge = horloge;
+        _remboursementService = remboursementService;
+        _listeAttente = listeAttente;
+    }
+
+    // ------------------------------------------------------------------
+    // Aperçu du prix (écran récapitulatif, avant la création)
+    // ------------------------------------------------------------------
+
+    public async Task<ResultatApercuPrixDto> ApercuPrixAsync(CreerReservationDto demande)
+    {
+        ArgumentNullException.ThrowIfNull(demande);
+
+        var resultat = new ResultatApercuPrixDto();
+        var erreurs = resultat.Erreurs;
+
+        var passagersDemande = demande.Passagers ?? new List<PassagerDemandeDto>();
+        var passagersDto = passagersDemande
+            .Select(p => new PassagerDto { Nom = p.Nom, Prenom = p.Prenom, Age = p.Age })
+            .ToList();
+
+        var validation = _validateurPassagers.Valider(passagersDto);
+        if (!validation.EstValide)
+        {
+            erreurs.AddRange(validation.Erreurs);
+            return resultat;
+        }
+
+        for (int i = 0; i < passagersDemande.Count; i++)
+        {
+            var passager = passagersDemande[i];
+            if (passager.BagageSoute)
+            {
+                if (passager.PoidsSouteKg <= 0)
+                    erreurs.Add($"Passager {i + 1} : indiquez le poids du bagage en soute.");
+                else if (passager.PoidsSouteKg > PoidsMaxSouteKg)
+                    erreurs.Add($"Passager {i + 1} : le bagage en soute ne peut pas dépasser {PoidsMaxSouteKg} kg.");
+            }
+        }
+
+        if (erreurs.Count > 0)
+            return resultat;
+
+        var depart = await _departService.ObtenirAsync(demande.DepartId);
+        if (depart is null)
+        {
+            erreurs.Add("Ce départ n'existe pas.");
+            return resultat;
+        }
+
+        int pourcentagePromo = 0;
+        if (!string.IsNullOrWhiteSpace(demande.CodePromo))
+        {
+            var promotion = await _promotionService.ValiderCodeAsync(demande.CodePromo);
+            if (promotion is null)
+            {
+                erreurs.Add("Code promotionnel invalide ou expiré.");
+                return resultat;
+            }
+
+            pourcentagePromo = promotion.Pourcentage;
+        }
+
+        resultat.Prix = _calculateur.Calculer(new DemandePrixDto
+        {
+            TarifAdulteFcfa = depart.TarifAdulteFcfa,
+            PourcentagePromo = pourcentagePromo,
+            Passagers = passagersDemande.Select((p, i) => new PassagerPrixDto
+            {
+                Categorie = passagersDto[i].Categorie,
+                PoidsSouteKg = p.BagageSoute ? p.PoidsSouteKg : 0
+            }).ToList()
+        });
+
+        return resultat;
     }
 
     // ------------------------------------------------------------------
@@ -175,6 +257,11 @@ public class ServiceReservations
             Statut = StatutReservation.EnAttentePaiement,
             DateCreation = maintenant,
             ExpireLe = blocage.ExpireLe!.Value,
+            NomLigne = depart.NomLigne,
+            VilleDepart = depart.VilleDepart,
+            VilleArrivee = depart.VilleArrivee,
+            DateHeureDepart = depart.DateHeureDepart,
+            TypeDeBus = depart.TypeDeBus,
             TarifAdulteFcfa = depart.TarifAdulteFcfa,
             CodePromo = prix.TypeRemise == TypeRemise.CodePromo ? codePromo : null,
             TypeRemise = prix.TypeRemise,
@@ -276,16 +363,19 @@ public class ServiceReservations
     {
         var maintenant = _horloge.Maintenant;
         var enAttente = await _stockage.ListerEnAttenteAsync();
+        var departsLiberes = new HashSet<int>();
         int expirees = 0;
 
         foreach (var reservation in enAttente.Where(r => r.ExpireLe <= maintenant))
         {
             reservation.Statut = StatutReservation.Expiree;
             await _stockage.MettreAJourAsync(reservation);
+            departsLiberes.Add(reservation.DepartId);
             expirees++;
         }
 
         await _serviceSieges.PurgerExpiresAsync();
+        await NotifierListeAttenteAsync(departsLiberes);
         return expirees;
     }
 
@@ -327,8 +417,197 @@ public class ServiceReservations
     }
 
     // ------------------------------------------------------------------
+    // Annulation et montant remboursable
+    // ------------------------------------------------------------------
+
+    /// <summary>Ce que donnerait l'annulation maintenant (sans rien annuler).</summary>
+    public async Task<ApercuAnnulationDto> ApercuAnnulationAsync(int reservationId)
+    {
+        var reservation = await ObtenirReservationDuClientAsync(reservationId);
+
+        if (reservation is null)
+            return new ApercuAnnulationDto
+            {
+                ReservationId = reservationId,
+                AnnulationPossible = false,
+                Message = "Réservation introuvable."
+            };
+
+        return CalculerApercu(reservation);
+    }
+
+    /// <summary>
+    /// Annule la réservation du client connecté. Une réservation payée est remboursée selon le délai
+    /// avant le départ ; le module Réservation calcule le montant et transmet la demande au module D.
+    /// </summary>
+    public async Task<ResultatAnnulationDto> AnnulerAsync(int reservationId)
+    {
+        var reservation = await ObtenirReservationDuClientAsync(reservationId);
+
+        if (reservation is null)
+            return new ResultatAnnulationDto { Succes = false, Message = "Réservation introuvable." };
+
+        var apercu = CalculerApercu(reservation);
+
+        if (!apercu.AnnulationPossible)
+            return new ResultatAnnulationDto { Succes = false, Message = apercu.Message };
+
+        var maintenant = _horloge.Maintenant;
+        bool etaitPayee = reservation.Statut == StatutReservation.Confirmee;
+
+        reservation.Statut = StatutReservation.Annulee;
+        reservation.DateAnnulation = maintenant;
+        reservation.PourcentageRemboursement = apercu.PourcentageRemboursement;
+        reservation.MontantRemboursableFcfa = apercu.MontantRemboursableFcfa;
+        await _stockage.MettreAJourAsync(reservation);
+
+        await _serviceSieges.LibererAsync(reservation.DepartId, reservation.ClientId, reservation.SiegeIds);
+
+        // Le remboursement effectif est fait par le module D
+        if (etaitPayee && apercu.MontantRemboursableFcfa > 0 && _remboursementService is not null)
+        {
+            await _remboursementService.DemanderRemboursementAsync(new DemandeRemboursementDto
+            {
+                ReservationId = reservation.Id,
+                MontantRemboursableFcfa = apercu.MontantRemboursableFcfa,
+                Motif = "Annulation par le client"
+            });
+        }
+
+        await NotifierListeAttenteAsync(new[] { reservation.DepartId });
+
+        return new ResultatAnnulationDto
+        {
+            Succes = true,
+            Message = apercu.Message,
+            PourcentageRemboursement = apercu.PourcentageRemboursement,
+            MontantRemboursableFcfa = apercu.MontantRemboursableFcfa
+        };
+    }
+
+    // ------------------------------------------------------------------
+    // Modification
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Change les sièges d'une réservation confirmée (jusqu'à 12 h avant le départ).
+    /// Les nouveaux sièges sont donnés dans l'ordre des passagers qui ont un siège.
+    /// Les nouveaux sièges doivent être libres ; les anciens sont libérés.
+    /// </summary>
+    public async Task<ResultatOperationDto> ModifierSiegesAsync(int reservationId, IReadOnlyList<int> nouveauxSiegeIds)
+    {
+        var reservation = await ObtenirReservationDuClientAsync(reservationId);
+
+        if (reservation is null)
+            return Echec("Réservation introuvable.");
+
+        if (reservation.Statut != StatutReservation.Confirmee)
+            return Echec("Seule une réservation confirmée peut être modifiée. Pour une réservation en attente de paiement, annulez-la puis recommencez.");
+
+        var maintenant = _horloge.Maintenant;
+        if ((reservation.DateHeureDepart - maintenant).TotalHours < HeuresMinModification)
+            return Echec($"Les sièges ne peuvent plus être modifiés moins de {HeuresMinModification} heures avant le départ.");
+
+        var passagersAvecSiege = reservation.Passagers.Where(p => p.SiegeId.HasValue).ToList();
+        var nouveaux = (nouveauxSiegeIds ?? new List<int>()).ToList();
+
+        if (nouveaux.Count != passagersAvecSiege.Count)
+            return Echec($"Il faut choisir exactement {passagersAvecSiege.Count} siège(s).");
+
+        if (nouveaux.Distinct().Count() != nouveaux.Count)
+            return Echec("Un même siège ne peut pas être attribué à deux passagers.");
+
+        var anciens = passagersAvecSiege.Select(p => p.SiegeId!.Value).ToHashSet();
+        var aAjouter = nouveaux.Where(s => !anciens.Contains(s)).ToList();
+        var aLiberer = anciens.Where(s => !nouveaux.Contains(s)).ToList();
+
+        if (aAjouter.Count > 0)
+        {
+            var blocage = await _serviceSieges.BloquerAsync(reservation.DepartId, reservation.ClientId, aAjouter);
+
+            if (!blocage.Succes)
+                return Echec(string.Join(" ", blocage.Erreurs));
+
+            bool confirme = await _serviceSieges.ConfirmerAsync(reservation.DepartId, reservation.ClientId, aAjouter);
+
+            if (!confirme)
+            {
+                await _serviceSieges.LibererAsync(reservation.DepartId, reservation.ClientId, aAjouter);
+                return Echec("Les nouveaux sièges n'ont pas pu être confirmés. Réessayez.");
+            }
+        }
+
+        if (aLiberer.Count > 0)
+            await _serviceSieges.LibererAsync(reservation.DepartId, reservation.ClientId, aLiberer);
+
+        for (int i = 0; i < passagersAvecSiege.Count; i++)
+            passagersAvecSiege[i].SiegeId = nouveaux[i];
+
+        await _stockage.MettreAJourAsync(reservation);
+
+        if (aLiberer.Count > 0)
+            await NotifierListeAttenteAsync(new[] { reservation.DepartId });
+
+        return new ResultatOperationDto { Succes = true, Message = "Les sièges ont été modifiés." };
+    }
+
+    // ------------------------------------------------------------------
     // Utilitaires
     // ------------------------------------------------------------------
+
+    /// <summary>La réservation si elle existe et appartient au client connecté, après mise à jour des expirations.</summary>
+    private async Task<Reservation?> ObtenirReservationDuClientAsync(int reservationId)
+    {
+        if (_contexte.ClientId is not int clientId)
+            return null;
+
+        await ExpirerReservationsAsync();
+
+        var reservation = await _stockage.ObtenirAsync(reservationId);
+
+        return reservation is not null && reservation.ClientId == clientId ? reservation : null;
+    }
+
+    private ApercuAnnulationDto CalculerApercu(Reservation reservation)
+    {
+        ApercuAnnulationDto apercu;
+
+        switch (reservation.Statut)
+        {
+            case StatutReservation.EnAttentePaiement:
+                apercu = new ApercuAnnulationDto
+                {
+                    AnnulationPossible = true,
+                    Message = "Aucun paiement n'a été effectué : l'annulation est gratuite."
+                };
+                break;
+
+            case StatutReservation.Confirmee:
+                apercu = _calculateurRemboursement.Calculer(
+                    reservation.DateHeureDepart, _horloge.Maintenant, reservation.MontantTotalFcfa);
+                break;
+
+            default:
+                apercu = new ApercuAnnulationDto
+                {
+                    AnnulationPossible = false,
+                    Message = $"La réservation est déjà « {reservation.Statut} »."
+                };
+                break;
+        }
+
+        apercu.ReservationId = reservation.Id;
+        return apercu;
+    }
+
+    private async Task NotifierListeAttenteAsync(IEnumerable<int> departIds)
+    {
+        if (_listeAttente is null)
+            return;
+
+        foreach (int departId in departIds.Distinct())
+            await _listeAttente.NotifierSiPlacesAsync(departId);
+    }
 
     private static ResultatOperationDto Echec(string message) =>
         new() { Succes = false, Message = message };
@@ -341,6 +620,11 @@ public class ServiceReservations
         Statut = r.Statut,
         DateCreation = r.DateCreation,
         ExpireLe = r.ExpireLe,
+        NomLigne = r.NomLigne,
+        VilleDepart = r.VilleDepart,
+        VilleArrivee = r.VilleArrivee,
+        DateHeureDepart = r.DateHeureDepart,
+        TypeDeBus = r.TypeDeBus,
         CodePromo = r.CodePromo,
         TypeRemise = r.TypeRemise,
         PourcentageRemise = r.PourcentageRemise,
@@ -348,6 +632,9 @@ public class ServiceReservations
         MontantRemiseFcfa = r.MontantRemiseFcfa,
         MontantSupplementsFcfa = r.MontantSupplementsFcfa,
         MontantTotalFcfa = r.MontantTotalFcfa,
+        DateAnnulation = r.DateAnnulation,
+        PourcentageRemboursement = r.PourcentageRemboursement,
+        MontantRemboursableFcfa = r.MontantRemboursableFcfa,
         Passagers = r.Passagers.Select(p => new PassagerReservationDto
         {
             Nom = p.Nom,

@@ -53,6 +53,13 @@ public class ReservationDto
     /// <summary>Fin du délai de paiement (30 minutes après la création).</summary>
     public DateTime ExpireLe { get; set; }
 
+    // Informations du départ, copiées au moment de la réservation
+    public string NomLigne { get; set; } = string.Empty;
+    public string VilleDepart { get; set; } = string.Empty;
+    public string VilleArrivee { get; set; } = string.Empty;
+    public DateTime DateHeureDepart { get; set; }
+    public TypeBus TypeDeBus { get; set; }
+
     public string? CodePromo { get; set; }
     public TypeRemise TypeRemise { get; set; }
     public int PourcentageRemise { get; set; }
@@ -60,6 +67,12 @@ public class ReservationDto
     public int MontantRemiseFcfa { get; set; }
     public int MontantSupplementsFcfa { get; set; }
     public int MontantTotalFcfa { get; set; }
+
+    // Renseignés après une annulation
+    public DateTime? DateAnnulation { get; set; }
+    public int PourcentageRemboursement { get; set; }
+    public int MontantRemboursableFcfa { get; set; }
+
     public List<PassagerReservationDto> Passagers { get; set; } = new();
 }
 

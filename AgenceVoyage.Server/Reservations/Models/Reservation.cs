@@ -19,8 +19,8 @@ public class PassagerReservation
 }
 
 /// <summary>
-/// Une réservation. Les montants sont enregistrés au moment de la création :
-/// si le tarif change plus tard, cette réservation ne change pas.
+/// Une réservation. Les montants et les informations du départ sont enregistrés au moment
+/// de la création : si le tarif ou l'horaire change plus tard, cette réservation ne change pas.
 /// </summary>
 public class Reservation
 {
@@ -34,6 +34,13 @@ public class Reservation
     public DateTime? DateConfirmation { get; set; }
     public DateTime? DateAnnulation { get; set; }
 
+    // Copie des informations du départ
+    public string NomLigne { get; set; } = string.Empty;
+    public string VilleDepart { get; set; } = string.Empty;
+    public string VilleArrivee { get; set; } = string.Empty;
+    public DateTime DateHeureDepart { get; set; }
+    public TypeBus TypeDeBus { get; set; }
+
     public int TarifAdulteFcfa { get; set; }
 
     /// <summary>Code promo réellement appliqué (null s'il n'a pas servi).</summary>
@@ -45,6 +52,10 @@ public class Reservation
     public int MontantRemiseFcfa { get; set; }
     public int MontantSupplementsFcfa { get; set; }
     public int MontantTotalFcfa { get; set; }
+
+    // Renseignés après une annulation
+    public int PourcentageRemboursement { get; set; }
+    public int MontantRemboursableFcfa { get; set; }
 
     public List<PassagerReservation> Passagers { get; set; } = new();
 
