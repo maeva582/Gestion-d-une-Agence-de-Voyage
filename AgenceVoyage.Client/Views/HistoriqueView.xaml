@@ -1,0 +1,41 @@
+<UserControl x:Class="AgenceVoyage.Client.Views.HistoriqueView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/AgenceVoyage.Client;component/Themes/ChampsReservation.xaml"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20,24,24">
+            <TextBlock Style="{StaticResource TitrePage}" Text="Historique des voyages"/>
+
+            <TextBlock Style="{StaticResource Discret}" Text="{Binding Message}" Margin="0,0,0,12"
+                       Visibility="{Binding AMessage, Converter={StaticResource BoolVis}}"/>
+
+            <ItemsControl ItemsSource="{Binding Voyages}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="16,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Titre}" FontSize="17" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding DateTexte}" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding Reference}" Style="{StaticResource Discret}" FontSize="12"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding TotalTexte}" FontWeight="Bold" FontSize="16"
+                                               Foreground="{StaticResource PrimaryBrush}" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{Binding NoteTexte}" Margin="0,4,0,0" HorizontalAlignment="Right"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
