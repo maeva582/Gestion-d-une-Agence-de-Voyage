@@ -11,7 +11,7 @@ namespace AgenceVoyage.Client.Services;
 public sealed class ApiException(string message) : Exception(message);
 
 // Envoie les requêtes HTTP au serveur et transforme les réponses en objets C#.
-public sealed class ApiClient
+public sealed partial class ApiClient
 {
     // Mêmes réglages que le serveur : noms en camelCase, énumérations en texte.
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
