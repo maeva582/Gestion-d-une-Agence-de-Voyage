@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="AgenceVoyage.Client/AgenceVoyage.Client.csproj" />
+  <Project Path="AgenceVoyage.Exploitation/AgenceVoyage.Exploitation.csproj" />
   <Project Path="AgenceVoyage.Server/AgenceVoyage.Server.csproj" />
   <Project Path="AgenceVoyage.Shared/AgenceVoyage.Shared.csproj" />
   <Project Path="AgenceVoyage.Tests/AgenceVoyage.Tests.csproj" />
