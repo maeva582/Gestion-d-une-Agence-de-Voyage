@@ -13,6 +13,6 @@ public sealed class FondationsScreens : IScreenProvider
     [
         new("Accueil", Tous, () => new HomeView(), 0),
         new("Comptes et rôles", [RoleUtilisateur.Administrateur],
-            () => new PlaceholderView("Comptes et rôles", "module A"), 90)
+    () => new AccountsView(), 90)
     ];
 }
