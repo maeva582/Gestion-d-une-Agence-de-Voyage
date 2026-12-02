@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using AgenceVoyage.Server.Data;
 using AgenceVoyage.Server.Infrastructure;
+using AgenceVoyage.Server.Paiements;
 using AgenceVoyage.Server.Reservations;
 using AgenceVoyage.Server.Reservations.Services;
 using AgenceVoyage.Server.Reservations.Simulations;
@@ -34,6 +35,9 @@ builder.Services.AddScoped<AuthService>();
 
 // Module Réservation (Membre C)
 builder.Services.AddModuleReservation();
+
+// Module Paiement / Finances (Membre D) : après C, pour remplacer ses simulations
+builder.Services.AddModulePaiement(builder.Configuration);
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
