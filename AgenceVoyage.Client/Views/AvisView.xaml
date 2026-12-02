@@ -1,0 +1,78 @@
+<UserControl x:Class="AgenceVoyage.Client.Views.AvisView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/AgenceVoyage.Client;component/Themes/ChampsReservation.xaml"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20,24,24">
+            <TextBlock Style="{StaticResource TitrePage}" Text="Avis &amp; notes"/>
+
+            <Border Background="{StaticResource InfoBackgroundBrush}" CornerRadius="8" Padding="12,10" Margin="0,0,0,12"
+                    Visibility="{Binding AMessage, Converter={StaticResource BoolVis}}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+            </Border>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Voyages à noter -->
+                <Border Style="{StaticResource Card}" Margin="0,0,12,16" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Titre}" Text="Voyages à noter"/>
+                        <TextBlock Style="{StaticResource Discret}" Text="Aucun voyage en attente d'avis."
+                                   Visibility="{Binding PasDeVoyageANoter, Converter={StaticResource BoolVis}}"/>
+                        <ListBox ItemsSource="{Binding VoyagesANoter}" SelectedItem="{Binding Selection}" BorderThickness="0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="4,4">
+                                        <TextBlock Text="{Binding Titre}" FontWeight="Bold" FontSize="15"/>
+                                        <TextBlock Text="{Binding DateTexte}" Style="{StaticResource Discret}" FontSize="12"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Margin="0,14,0,0" Visibility="{Binding AfficherFormulaire, Converter={StaticResource BoolVis}}">
+                            <TextBlock Style="{StaticResource Etiquette}" Text="Votre note (de 1 à 5)"/>
+                            <ComboBox ItemsSource="{Binding Notes}" SelectedItem="{Binding Note}" Width="100" HorizontalAlignment="Left"/>
+
+                            <TextBlock Style="{StaticResource Etiquette}" Text="Votre commentaire (facultatif)" Margin="0,10,0,4"/>
+                            <TextBox Text="{Binding Commentaire, UpdateSourceTrigger=PropertyChanged}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" Height="90" VerticalScrollBarVisibility="Auto"
+                                     VerticalContentAlignment="Top"/>
+
+                            <Button Content="Envoyer mon avis" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                    Style="{StaticResource PrimaryButton}" Command="{Binding EnvoyerCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Avis déjà donnés -->
+                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,16" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Titre}" Text="Mes avis"/>
+                        <TextBlock Style="{StaticResource Discret}" Text="Vous n'avez pas encore donné d'avis."
+                                   Visibility="{Binding PasDAvis, Converter={StaticResource BoolVis}}"/>
+                        <ItemsControl ItemsSource="{Binding AvisDonnes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <TextBlock Text="{Binding Titre}" FontWeight="Bold" FontSize="15"/>
+                                        <TextBlock Text="{Binding DateTexte}" Style="{StaticResource Discret}" FontSize="12"/>
+                                        <TextBlock Text="{Binding NoteTexte}" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource PrimaryBrush}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -2,6 +2,9 @@ using System.Text;
 using System.Text.Json.Serialization;
 using AgenceVoyage.Server.Data;
 using AgenceVoyage.Server.Infrastructure;
+using AgenceVoyage.Server.Reservations;
+using AgenceVoyage.Server.Reservations.Services;
+using AgenceVoyage.Server.Reservations.Simulations;
 using AgenceVoyage.Server.Security;
 using AgenceVoyage.Server.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -28,6 +31,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+
+// Module Réservation (Membre C)
+builder.Services.AddModuleReservation();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -62,5 +68,10 @@ if (app.Configuration.GetValue<bool>("Seed:Enabled"))
 {
     await SeedData.InitializeAsync(app.Services);
 }
+
+// Données d'exemple du module Réservation (en mémoire, en attendant les tables EF)
+await DonneesDemo.InitialiserAsync(
+    app.Services.GetRequiredService<IStockageReservations>(),
+    app.Services.GetRequiredService<IHorloge>());
 
 app.Run();

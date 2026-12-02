@@ -1,11 +1,12 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
+using AgenceVoyage.Client.Navigation;
 using AgenceVoyage.Client.Services;
-using AgenceVoyage.Shared;
 
 namespace AgenceVoyage.Client;
 
-// Écran d'accueil provisoire : montre que la connexion fonctionne et quel espace s'ouvre selon le rôle.
-// Les vrais écrans de chaque module viendront s'y brancher.
+// Coquille de l'application : le menu change selon le rôle, l'écran choisi s'affiche à droite.
+// Pour ajouter un écran, on ne touche pas à ce fichier : voir IScreenProvider (dossier Navigation).
 public partial class MainWindow : Window
 {
     public MainWindow()
@@ -13,35 +14,18 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         var user = App.Session.User!;
-        WelcomeText.Text = $"Bienvenue, {user.Prenom} {user.Nom}";
-        RoleText.Text = user.Role.ToString();
-        EmailText.Text = user.Email;
-        SpaceText.Text = DescribeSpace(user.Role);
+        UserNameText.Text = $"{user.Prenom} {user.Nom}";
+        UserRoleText.Text = user.Role.ToString();
+
+        NavList.ItemsSource = NavRegistry.ForRole(user.Role);
+        NavList.SelectedIndex = 0;   // l'accueil
     }
 
-    private static string DescribeSpace(RoleUtilisateur role) => role switch
+    private void OnNavChanged(object sender, SelectionChangedEventArgs e)
     {
-        RoleUtilisateur.Administrateur => "Espace administrateur : tableau de bord, lignes, bus, départs, tarifs, comptes et suivi de la flotte (à venir).",
-        RoleUtilisateur.Comptable => "Espace comptable : suivi des paiements, remboursements et rapports financiers (à venir).",
-        RoleUtilisateur.Controleur => "Espace contrôleur : validation des billets, pesée des bagages, passagers absents (à venir).",
-        RoleUtilisateur.Support => "Espace support : réclamations, modification et annulation de réservations (à venir).",
-        RoleUtilisateur.Chauffeur => "Espace chauffeur : feuille de route, démarrage du trajet, position et pannes (à venir).",
-        _ => "Espace client : recherche de départs, réservation, paiement et billets (à venir)."
-    };
-
-    // Le jeton est envoyé au serveur, qui répond avec les informations de la personne connectée.
-    private async void OnCheckSession(object sender, RoutedEventArgs e)
-    {
-        try
+        if (NavList.SelectedItem is NavItem item)
         {
-            var me = await App.Api.MeAsync();
-            ResultText.Foreground = System.Windows.Media.Brushes.LightGreen;
-            ResultText.Text = $"Session valide : le serveur me reconnaît comme {me.Prenom} {me.Nom}, rôle {me.Role}.";
-        }
-        catch (ApiException ex)
-        {
-            ResultText.Foreground = System.Windows.Media.Brushes.IndianRed;
-            ResultText.Text = "Erreur : " + ex.Message;
+            ContentHost.Content = item.CreateView();
         }
     }
 
