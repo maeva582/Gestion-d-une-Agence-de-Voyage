@@ -31,6 +31,8 @@ builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddScoped<AccountService>();
 
+builder.Services.AddScoped<AuditService>();
+
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
