@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AgenceVoyage.Server.Services;
 
 // Gestion des comptes (réservée à l'administrateur) : lister, créer un employé, changer un rôle, activer ou désactiver.
-public sealed class AccountService(AppDbContext db, PasswordHasher hasher, TokenService tokens)
+public sealed class AccountService(AppDbContext db, PasswordHasher hasher, TokenService tokens, AuditService audit)
 {
     public async Task<IReadOnlyList<AccountDto>> ListAsync(string? search, RoleUtilisateur? role, CancellationToken ct = default)
     {
@@ -39,7 +39,7 @@ public sealed class AccountService(AppDbContext db, PasswordHasher hasher, Token
             .ToListAsync(ct);
     }
 
-    public async Task<AccountDto> CreateEmployeeAsync(CreateEmployeeRequest request, CancellationToken ct = default)
+    public async Task<AccountDto> CreateEmployeeAsync(Guid actingUserId, CreateEmployeeRequest request, CancellationToken ct = default)
     {
         if (request.Role == RoleUtilisateur.Client)
         {
@@ -100,6 +100,8 @@ public sealed class AccountService(AppDbContext db, PasswordHasher hasher, Token
 
         db.Employes.Add(employe);
         await db.SaveChangesAsync(ct);
+        await audit.LogAsync(actingUserId, "Création d'un employé", "Compte", employe.Id.ToString(),
+            $"{employe.Role} : {employe.Prenom} {employe.Nom}", ct);
         return ToAccount(employe);
     }
 
@@ -126,8 +128,11 @@ public sealed class AccountService(AppDbContext db, PasswordHasher hasher, Token
             throw new ValidationAppException("Il doit rester au moins un administrateur actif.");
         }
 
+        var oldRole = user.Role;
         user.Role = newRole;
         await db.SaveChangesAsync(ct);
+        await audit.LogAsync(actingUserId, "Changement de rôle", "Compte", id.ToString(),
+            $"{user.Prenom} {user.Nom} : {oldRole} → {newRole}", ct);
 
         // Le rôle est écrit dans le jeton : on force une nouvelle connexion pour qu'il soit pris en compte.
         await tokens.RevokeAllAsync(id, ct);
@@ -154,6 +159,8 @@ public sealed class AccountService(AppDbContext db, PasswordHasher hasher, Token
 
         user.Actif = actif;
         await db.SaveChangesAsync(ct);
+        await audit.LogAsync(actingUserId, actif ? "Activation d'un compte" : "Désactivation d'un compte", "Compte",
+            id.ToString(), $"{user.Prenom} {user.Nom}", ct);
 
         if (!actif)
         {

@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AgenceVoyage.Server.Services;
 
-public sealed partial class AuthService(AppDbContext db, PasswordHasher hasher, TokenService tokens)
+public sealed partial class AuthService(AppDbContext db, PasswordHasher hasher, TokenService tokens, AuditService audit)
 {
     // Inscription : toute personne qui s'inscrit devient un Client.
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
@@ -55,6 +55,7 @@ public sealed partial class AuthService(AppDbContext db, PasswordHasher hasher, 
 
         db.Clients.Add(client);
         await db.SaveChangesAsync(ct);
+        await audit.LogAsync(client.Id, "Inscription", "Compte", client.Id.ToString(), null, ct);
         return await tokens.IssueAsync(client, ct);
     }
 
@@ -72,19 +73,24 @@ public sealed partial class AuthService(AppDbContext db, PasswordHasher hasher, 
         {
             // Même durée de calcul que pour un vrai compte : on ne révèle pas si l'e-mail existe.
             hasher.Verify(request.Password, PasswordHasher.DummyHash);
+            var shown = email.Length > 100 ? email[..100] : email;
+            await audit.LogAsync(null, "Échec de connexion", "Compte", null, $"E-mail inconnu : {shown}", ct);
             throw new UnauthorizedAppException("E-mail ou mot de passe incorrect.");
         }
 
         if (!hasher.Verify(request.Password, user.MotDePasseHache))
         {
+            await audit.LogAsync(user.Id, "Échec de connexion", "Compte", user.Id.ToString(), "Mot de passe incorrect", ct);
             throw new UnauthorizedAppException("E-mail ou mot de passe incorrect.");
         }
 
         if (!user.Actif)
         {
+            await audit.LogAsync(user.Id, "Connexion refusée", "Compte", user.Id.ToString(), "Compte désactivé", ct);
             throw new ForbiddenAppException("Ce compte est désactivé.");
         }
 
+        await audit.LogAsync(user.Id, "Connexion", "Compte", user.Id.ToString(), null, ct);
         return await tokens.IssueAsync(user, ct);
     }
 
@@ -109,6 +115,7 @@ public sealed partial class AuthService(AppDbContext db, PasswordHasher hasher, 
         user.MotDePasseHache = hasher.Hash(request.NewPassword);
         await db.SaveChangesAsync(ct);
         await tokens.RevokeAllAsync(userId, ct);
+        await audit.LogAsync(userId, "Changement de mot de passe", "Compte", userId.ToString(), null, ct);
     }
 
     // Règle : 8 caractères minimum et au moins 3 types parmi minuscules, majuscules, chiffres, symboles.

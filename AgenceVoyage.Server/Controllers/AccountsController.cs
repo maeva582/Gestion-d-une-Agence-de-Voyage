@@ -21,7 +21,7 @@ public class AccountsController(AccountService accounts) : ControllerBase
     [HttpPost("employees")]
     public async Task<ActionResult<AccountDto>> CreateEmployee(
         [FromBody] CreateEmployeeRequest request, CancellationToken ct) =>
-        Ok(await accounts.CreateEmployeeAsync(request, ct));
+        Ok(await accounts.CreateEmployeeAsync(User.GetUserId(), request, ct));
 
     [HttpPut("{id:guid}/role")]
     public async Task<ActionResult<AccountDto>> ChangeRole(
