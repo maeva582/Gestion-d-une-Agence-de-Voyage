@@ -1,0 +1,33 @@
+<UserControl x:Class="AgenceVoyage.Client.Views.AuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Journal des actions" FontSize="26" FontWeight="Bold" Foreground="#0B2A33" />
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,16">
+            <TextBox x:Name="SearchBox" Width="300" Padding="10,8" />
+            <Button Content="Rechercher" Margin="12,0,0,0" Padding="16,8" Click="OnRefresh" />
+        </StackPanel>
+
+        <DataGrid x:Name="AuditGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  Background="White" BorderBrush="#D7E7E4" RowHeight="34">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="150" />
+                <DataGridTextColumn Header="Utilisateur" Binding="{Binding Utilisateur}" Width="1.2*" />
+                <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="1.4*" />
+                <DataGridTextColumn Header="Élément" Binding="{Binding Entite}" Width="90" />
+                <DataGridTextColumn Header="Détails" Binding="{Binding Details}" Width="2*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock x:Name="CountText" Grid.Row="3" Margin="0,12,0,0" Foreground="#3F5F5E" />
+    </Grid>
+</UserControl>
