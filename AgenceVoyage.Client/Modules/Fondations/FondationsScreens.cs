@@ -15,10 +15,7 @@ public sealed class FondationsScreens : IScreenProvider
         new("Accueil", Tous, () => new HomeView(), 0),
         new("Comptes et rôles", [RoleUtilisateur.Administrateur],
     () => new AccountsView(), 90),
-
-    new("Comptes et rôles", [RoleUtilisateur.Administrateur],
-    () => new AccountsView(), 90),
-new("Journal des actions", [RoleUtilisateur.Administrateur],
+       new("Journal des actions", [RoleUtilisateur.Administrateur],
     () => new AuditView(), 91)
     ];
     
