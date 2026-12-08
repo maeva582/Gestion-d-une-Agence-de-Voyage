@@ -1,9 +1,10 @@
+using System.Net;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AgenceVoyage.Shared.Dtos;
-using System.Net.Http;
 
 namespace AgenceVoyage.Client.Services;
 
@@ -11,7 +12,8 @@ namespace AgenceVoyage.Client.Services;
 public sealed class ApiException(string message) : Exception(message);
 
 // Envoie les requêtes HTTP au serveur et transforme les réponses en objets C#.
-public sealed class ApiClient
+// Si le jeton d'accès a expiré, il en demande un nouveau tout seul puis refait la requête.
+public sealed partial class ApiClient
 {
     // Mêmes réglages que le serveur : noms en camelCase, énumérations en texte.
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -20,24 +22,34 @@ public sealed class ApiClient
     };
 
     private readonly HttpClient _http;
-    
-    public ApiClient(string baseUrl)
-{
-    // Serveur local : inutile de chercher un proxy (cela peut figer l'écran).
-    var handler = new SocketsHttpHandler
-    {
-        UseProxy = false,
-        ConnectTimeout = TimeSpan.FromSeconds(5)
-    };
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
-    _http = new HttpClient(handler)
+    public ApiClient(string baseUrl)
     {
-        BaseAddress = new Uri(baseUrl),
-        Timeout = TimeSpan.FromSeconds(20)
-    };
-}
+        // Serveur local : inutile de chercher un proxy (cela peut figer l'écran).
+        var handler = new SocketsHttpHandler
+        {
+            UseProxy = false,
+            ConnectTimeout = TimeSpan.FromSeconds(5)
+        };
+
+        _http = new HttpClient(handler)
+        {
+            BaseAddress = new Uri(baseUrl),
+            Timeout = TimeSpan.FromSeconds(20)
+        };
+    }
 
     public string BaseUrl => _http.BaseAddress!.ToString();
+
+    // Donne le jeton de renouvellement actuel (fourni par l'application).
+    public Func<string?>? RefreshTokenProvider { get; set; }
+
+    // Appelé quand de nouveaux jetons ont été obtenus.
+    public Action<AuthResponse>? TokensRenewed { get; set; }
+
+    // Appelé quand la session ne peut plus être renouvelée : il faut se reconnecter.
+    public Action? SessionExpired { get; set; }
 
     // Après la connexion, le jeton est ajouté automatiquement à chaque requête.
     public void SetToken(string? accessToken) =>
@@ -55,7 +67,7 @@ public sealed class ApiClient
     public async Task LogoutAsync(string refreshToken)
     {
         using var response = await SendAsync(() =>
-            _http.PostAsJsonAsync("api/auth/logout", new RefreshRequest(refreshToken), Json));
+            _http.PostAsJsonAsync("api/auth/logout", new RefreshRequest(RefreshTokenProvider?.Invoke() ?? refreshToken), Json));
         await EnsureSuccessAsync(response);
     }
 
@@ -71,7 +83,29 @@ public sealed class ApiClient
         return await ReadAsync<T>(response);
     }
 
+    // Envoie la requête ; si le serveur répond « non autorisé » alors qu'on est connecté,
+    // on renouvelle la session et on réessaie une seule fois.
     private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> request)
+    {
+        var response = await SendOnceAsync(request);
+
+        if (response.StatusCode != HttpStatusCode.Unauthorized || RefreshTokenProvider?.Invoke() is null)
+        {
+            return response;
+        }
+
+        response.Dispose();
+
+        if (!await TryRefreshAsync())
+        {
+            SessionExpired?.Invoke();
+            throw new ApiException("Votre session a expiré. Veuillez vous reconnecter.");
+        }
+
+        return await SendOnceAsync(request);
+    }
+
+    private async Task<HttpResponseMessage> SendOnceAsync(Func<Task<HttpResponseMessage>> request)
     {
         try
         {
@@ -80,6 +114,40 @@ public sealed class ApiClient
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             throw new ApiException($"Serveur injoignable. Vérifiez qu'il est lancé (adresse : {BaseUrl}).");
+        }
+    }
+
+    private async Task<bool> TryRefreshAsync()
+    {
+        await _refreshLock.WaitAsync();
+        try
+        {
+            var token = RefreshTokenProvider?.Invoke();
+            if (token is null)
+            {
+                return false;
+            }
+
+            using var response = await SendOnceAsync(() =>
+                _http.PostAsJsonAsync("api/auth/refresh", new RefreshRequest(token), Json));
+            if (!response.IsSuccessStatusCode)
+            {
+                return false;
+            }
+
+            var renewed = await response.Content.ReadFromJsonAsync<AuthResponse>(Json);
+            if (renewed is null)
+            {
+                return false;
+            }
+
+            SetToken(renewed.AccessToken);
+            TokensRenewed?.Invoke(renewed);
+            return true;
+        }
+        finally
+        {
+            _refreshLock.Release();
         }
     }
 

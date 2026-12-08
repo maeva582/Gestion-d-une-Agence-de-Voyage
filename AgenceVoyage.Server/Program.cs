@@ -11,9 +11,12 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 
 // Base de données
-Directory.CreateDirectory("App_Data");
+// Réglages propres à chaque machine (mot de passe de la base...) : ce fichier n'est pas versionné.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+    options.UseMySQL(builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("ConnectionStrings:Default est absente.")));
 
 // Réglages des jetons
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
@@ -28,6 +31,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddScoped<AccountService>();
+
+builder.Services.AddScoped<AuditService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
