@@ -38,7 +38,7 @@ public class PaiementServiceModuleD : IPaiementService
             ReservationId = demande.ReservationId,
             ReferenceReservation = demande.Reference,
             MontantFcfa = demande.MontantFcfa,
-            Mode = ModePaiement.MobileMoney,
+            Mode = null, // choisi par le guichetier au moment de l'encaissement
             Statut = StatutPaiement.EnAttente,
             Date = _horloge.GetLocalNow().DateTime,
             Message = $"À payer avant {demande.ExpireLe:HH:mm}."

@@ -10,10 +10,21 @@ namespace AgenceVoyage.Server.Paiements;
 /// </summary>
 public static class ModulePaiement
 {
-    public static IServiceCollection AddModulePaiement(this IServiceCollection services, IConfiguration configuration)
+    private const string CleDeDeveloppement = "cle-de-developpement-billets-2026-a-changer";
+
+    public static IServiceCollection AddModulePaiement(this IServiceCollection services,
+        IConfiguration configuration, IHostEnvironment environnement)
     {
-        // Clé qui signe les QR codes. En production, elle doit venir de la configuration (jamais de Git).
-        string cle = configuration["Billets:CleQr"] ?? "cle-de-developpement-billets-2026-a-changer";
+        // Clé qui signe les QR codes : elle vient des secrets utilisateur ou des variables
+        // d'environnement, jamais de GitHub. La clé de secours n'est acceptée qu'en développement.
+        string? cle = configuration["Billets:CleQr"];
+        if (string.IsNullOrWhiteSpace(cle))
+        {
+            if (!environnement.IsDevelopment())
+                throw new InvalidOperationException(
+                    "Billets:CleQr est absente. Définissez-la (secret utilisateur ou variable d'environnement Billets__CleQr).");
+            cle = CleDeDeveloppement;
+        }
 
         services.AddSingleton(new GenerateurBillet(cle));
         services.AddSingleton(sp => new ValidateurBillet(
@@ -21,8 +32,9 @@ public static class ModulePaiement
             sp.GetRequiredService<TimeProvider>()));
 
         services.AddSingleton<RegistreFinances>();
-        services.AddSingleton<ServiceFinances>();
         services.AddSingleton<IPasserellePaiement, SimulateurPaiement>();
+        services.AddSingleton<IConfirmationReservation, ConfirmationReservationModuleC>();
+        services.AddSingleton<ServiceFinances>();
 
         // Remplace les simulations du module C (la dernière déclaration est celle utilisée)
         services.AddSingleton<IPaiementService, PaiementServiceModuleD>();

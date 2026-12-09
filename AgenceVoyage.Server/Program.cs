@@ -37,7 +37,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddModuleReservation();
 
 // Module Paiement / Finances (Membre D) : après C, pour remplacer ses simulations
-builder.Services.AddModulePaiement(builder.Configuration);
+builder.Services.AddModulePaiement(builder.Configuration, builder.Environment);
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

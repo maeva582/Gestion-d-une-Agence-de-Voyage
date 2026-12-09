@@ -1,6 +1,7 @@
 using AgenceVoyage.Server.Reservations.Services;
 using AgenceVoyage.Shared;
 using AgenceVoyage.Shared.Paiements.Dtos;
+using AgenceVoyage.Shared.Paiements.Enums;
 
 namespace AgenceVoyage.Server.Paiements.Services;
 
@@ -17,10 +18,15 @@ public class ServiceFinances
     private readonly IStockageReservations _reservations;
     private readonly GenerateurBillet _generateur;
     private readonly ValidateurBillet _validateur;
+    private readonly IPasserellePaiement? _passerelle;
+    private readonly IConfirmationReservation? _confirmation;
 
     public ServiceFinances(RegistreFinances registre, IStockageReservations reservations,
-        GenerateurBillet generateur, ValidateurBillet validateur)
+        GenerateurBillet generateur, ValidateurBillet validateur,
+        IPasserellePaiement? passerelle = null, IConfirmationReservation? confirmation = null)
     {
+        _passerelle = passerelle;
+        _confirmation = confirmation;
         _registre = registre;
         _reservations = reservations;
         _generateur = generateur;
@@ -53,6 +59,7 @@ public class ServiceFinances
                         _registre.Modifier(() =>
                         {
                             paiement.Statut = StatutPaiement.Reussi;
+                            paiement.Mode ??= ModeEncaissement.MobileMoney;
                             paiement.RefOperateur ??= $"SIM-MM-{Guid.NewGuid():N}"[..14].ToUpperInvariant();
                             paiement.Message = "Paiement confirmé.";
                         });
@@ -185,6 +192,114 @@ public class ServiceFinances
 
         return new ResultatActionDto { Succes = erreur is null, Message = erreur ?? messageSucces };
     }
+
+    // ------------------------------------------------------------------
+    // Encaissement au guichet
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Le guichetier encaisse une réservation en attente (espèces, Mobile Money ou carte).
+    /// Si l'encaissement réussit, la réservation est confirmée (module C) et les billets sont créés.
+    /// </summary>
+    public async Task<ResultatActionDto> EncaisserAsync(int reservationId, EncaisserRequeteDto requete)
+    {
+        var paiement = _registre.DernierPaiement(reservationId);
+        if (paiement is null)
+            return Echec("Aucun paiement pour cette réservation.");
+        if (paiement.Statut != StatutPaiement.EnAttente)
+            return Echec("Ce paiement n'est plus en attente.");
+        if (_confirmation is null || _passerelle is null)
+            return Echec("Le module réservation n'est pas disponible.");
+
+        var reservation = await _reservations.ObtenirAsync(reservationId);
+        if (reservation is null || reservation.Statut != StatutReservation.EnAttente)
+        {
+            await SynchroniserAsync();
+            return Echec("La réservation n'est plus en attente (expirée ou annulée).");
+        }
+
+        // 1. Encaisser l'argent
+        string reference;
+        string detail;
+
+        if (requete.Mode == ModeEncaissement.Especes)
+        {
+            if (requete.MontantRecuFcfa is int recu && recu < paiement.MontantFcfa)
+                return Echec($"Montant reçu insuffisant : il faut {paiement.MontantFcfa} FCFA.");
+
+            reference = $"ESP-{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+            int monnaie = (requete.MontantRecuFcfa ?? paiement.MontantFcfa) - paiement.MontantFcfa;
+            detail = monnaie > 0 ? $"Espèces. Monnaie à rendre : {monnaie} FCFA." : "Espèces.";
+        }
+        else
+        {
+            var reponse = await _passerelle.DemanderPaiementAsync(new DemandePaiementDto
+            {
+                ReferenceReservation = paiement.ReferenceReservation,
+                MontantFcfa = paiement.MontantFcfa,
+                Mode = requete.Mode == ModeEncaissement.Carte ? ModePaiement.Carte : ModePaiement.MobileMoney,
+                Telephone = requete.Telephone,
+                NumeroCarte = requete.NumeroCarte,
+                ExpireLe = reservation.ExpireLe
+            });
+
+            if (reponse.Statut != StatutPaiement.Reussi)
+                return Echec(reponse.Message);
+
+            reference = reponse.RefOperateur ?? "—";
+            detail = requete.Mode == ModeEncaissement.Carte ? "Carte bancaire." : "Mobile Money.";
+        }
+
+        // 2. Confirmer la réservation dans le module C
+        var (confirmee, message) = await _confirmation.ConfirmerAsync(reservationId);
+
+        _registre.Modifier(() =>
+        {
+            paiement.Statut = StatutPaiement.Reussi;
+            paiement.Mode = requete.Mode;
+            paiement.RefOperateur = reference;
+            paiement.Message = confirmee ? $"Encaissé au guichet. {detail}" : "Encaissé, mais la réservation avait expiré.";
+        });
+
+        if (!confirmee)
+        {
+            // L'argent a été pris mais les sièges sont perdus : on rembourse tout
+            bool validationAdmin = paiement.MontantFcfa > CalculateurRemboursement.SeuilValidationAdminFcfa;
+            _registre.AjouterRemboursement(new LigneRemboursementDto
+            {
+                Id = Guid.NewGuid(),
+                ReservationId = reservationId,
+                ReferenceReservation = paiement.ReferenceReservation,
+                MontantFcfa = paiement.MontantFcfa,
+                Motif = "Réservation expirée au moment de l'encaissement",
+                Statut = validationAdmin ? StatutRemboursement.EnAttente : StatutRemboursement.Valide,
+                NecessiteValidationAdmin = validationAdmin,
+                Date = DateTime.Now
+            });
+            return Echec($"{message} Un remboursement intégral a été créé.");
+        }
+
+        // 3. Créer les billets
+        await SynchroniserAsync();
+        int nbBillets = _registre.Billets().Count(b => b.ReferenceReservation == paiement.ReferenceReservation);
+
+        return new ResultatActionDto
+        {
+            Succes = true,
+            Message = $"Paiement encaissé. {detail} {nbBillets} billet(s) prêt(s) à imprimer."
+        };
+    }
+
+    /// <summary>Billets d'une réservation, pour l'impression.</summary>
+    public List<BilletDto> BilletsDeLaReservation(int reservationId)
+    {
+        var paiement = _registre.DernierPaiement(reservationId);
+        return paiement is null
+            ? new List<BilletDto>()
+            : _registre.Billets().Where(b => b.ReferenceReservation == paiement.ReferenceReservation).ToList();
+    }
+
+    private static ResultatActionDto Echec(string message) => new() { Succes = false, Message = message };
 
     // ------------------------------------------------------------------
     // Écran du contrôleur

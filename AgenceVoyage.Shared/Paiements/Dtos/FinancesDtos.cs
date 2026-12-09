@@ -1,3 +1,5 @@
+using AgenceVoyage.Shared.Paiements.Enums;
+
 namespace AgenceVoyage.Shared.Paiements.Dtos;
 
 /// <summary>Une ligne de la liste des paiements (écran du comptable).</summary>
@@ -10,7 +12,8 @@ public class LignePaiementDto
 
     public string ReferenceReservation { get; set; } = string.Empty;
     public int MontantFcfa { get; set; }
-    public ModePaiement Mode { get; set; }
+    /// <summary>Vide tant que le paiement n'est pas encaissé.</summary>
+    public ModeEncaissement? Mode { get; set; }
     public StatutPaiement Statut { get; set; }
     public string? RefOperateur { get; set; }
     public DateTime Date { get; set; }
@@ -55,4 +58,19 @@ public class ResultatActionDto
 {
     public bool Succes { get; set; }
     public string Message { get; set; } = string.Empty;
+}
+
+/// <summary>Ce que le guichetier envoie pour encaisser une réservation.</summary>
+public class EncaisserRequeteDto
+{
+    public ModeEncaissement Mode { get; set; }
+
+    /// <summary>Mobile Money : numéro du client (9 chiffres).</summary>
+    public string? Telephone { get; set; }
+
+    /// <summary>Carte : numéro de la carte (16 chiffres).</summary>
+    public string? NumeroCarte { get; set; }
+
+    /// <summary>Espèces : somme donnée par le client, pour calculer la monnaie à rendre.</summary>
+    public int? MontantRecuFcfa { get; set; }
 }

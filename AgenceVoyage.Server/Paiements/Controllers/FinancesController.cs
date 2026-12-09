@@ -38,6 +38,24 @@ public class FinancesController : ControllerBase
     [Authorize(Roles = RolesComptabilite)]
     public async Task<List<LigneRemboursementDto>> Remboursements() => await _finances.RemboursementsAsync();
 
+    /// <summary>Le guichetier encaisse une réservation en attente.</summary>
+    [HttpPost("paiements/{reservationId:int}/encaisser")]
+    [Authorize(Roles = RolesComptabilite)]
+    public async Task<ResultatActionDto> Encaisser(int reservationId, EncaisserRequeteDto requete) =>
+        await _finances.EncaisserAsync(reservationId, requete);
+
+    /// <summary>PDF des billets d'une réservation, à imprimer et à remettre au client.</summary>
+    [HttpGet("paiements/{reservationId:int}/billets-pdf")]
+    [Authorize(Roles = RolesComptabilite)]
+    public IActionResult BilletsPdf(int reservationId)
+    {
+        var billets = _finances.BilletsDeLaReservation(reservationId);
+        if (billets.Count == 0)
+            return NotFound("Aucun billet pour cette réservation : encaissez-la d'abord.");
+
+        return File(BilletPdf.Creer(billets), "application/pdf", $"billets-{billets[0].ReferenceReservation}.pdf");
+    }
+
     [HttpPost("remboursements/{id:guid}/valider")]
     [Authorize(Roles = RolesComptabilite)]
     public ResultatActionDto Valider(Guid id) => _finances.ValiderRemboursement(id, User.IsInRole("Administrateur"));
