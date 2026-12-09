@@ -57,18 +57,50 @@
         <!-- Onglets -->
         <TabControl Grid.Row="3" SelectedIndex="{Binding OngletSelectionne}">
             <TabItem Header="Paiements">
-                <DataGrid ItemsSource="{Binding Paiements}" AutoGenerateColumns="False" IsReadOnly="True"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" Margin="0,8,0,0">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Réservation" Binding="{Binding Reference}" Width="140"/>
-                        <DataGridTextColumn Header="Montant" Binding="{Binding Montant}" Width="120"/>
-                        <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" Width="110"/>
-                        <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" Width="100"/>
-                        <DataGridTextColumn Header="Réf. opérateur" Binding="{Binding RefOperateur}" Width="140"/>
-                        <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="130"/>
-                        <DataGridTextColumn Header="Détail" Binding="{Binding Detail}" Width="*"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+                <DockPanel Margin="0,8,0,0">
+                    <!-- Encaissement au guichet -->
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Titre}" Text="Encaisser la réservation sélectionnée"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Style="{StaticResource Etiquette}" Text="Mode de paiement"/>
+                                    <ComboBox Width="160" ItemsSource="{Binding ModesEncaissement}" SelectedIndex="{Binding ModeChoisi}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0"
+                                            Visibility="{Binding EstEspeces, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Style="{StaticResource Etiquette}" Text="Somme reçue (facultatif)"/>
+                                    <TextBox Width="160" Text="{Binding MontantRecu, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0"
+                                            Visibility="{Binding DemandeNumero, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Style="{StaticResource Etiquette}" Text="{Binding LibelleNumero}"/>
+                                    <TextBox Width="200" Text="{Binding Numero, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <Button Content="Encaisser" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
+                                        Command="{Binding EncaisserCommand}"/>
+                                <Button Content="Imprimer les billets" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom"
+                                        Margin="8,0,0,0" Command="{Binding ImprimerCommand}"/>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Discret}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="Sélectionnez une ligne « En attente » pour l'encaisser, ou une ligne « Réussi » pour imprimer ses billets."/>
+                        </StackPanel>
+                    </Border>
+
+                    <DataGrid ItemsSource="{Binding Paiements}" SelectedItem="{Binding PaiementSelectionne}"
+                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Réservation" Binding="{Binding Reference}" Width="140"/>
+                            <DataGridTextColumn Header="Montant" Binding="{Binding Montant}" Width="120"/>
+                            <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" Width="110"/>
+                            <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" Width="100"/>
+                            <DataGridTextColumn Header="Réf. opération" Binding="{Binding RefOperateur}" Width="140"/>
+                            <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="130"/>
+                            <DataGridTextColumn Header="Détail" Binding="{Binding Detail}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="Remboursements">

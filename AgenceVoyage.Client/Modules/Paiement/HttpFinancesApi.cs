@@ -40,6 +40,21 @@ public class HttpFinancesApi
     public Task<List<LigneRemboursementDto>> RemboursementsAsync() =>
         GetAsync<List<LigneRemboursementDto>>("api/finances/remboursements");
 
+    /// <summary>Encaisse une réservation au guichet.</summary>
+    public Task<ResultatActionDto> EncaisserAsync(int reservationId, EncaisserRequeteDto requete) =>
+        PostAsync<ResultatActionDto>($"api/finances/paiements/{reservationId}/encaisser", requete);
+
+    /// <summary>PDF des billets d'une réservation (null s'il n'y a pas encore de billets).</summary>
+    public async Task<byte[]?> BilletsPdfAsync(int reservationId)
+    {
+        using var reponse = await _http.GetAsync($"api/finances/paiements/{reservationId}/billets-pdf");
+        if (reponse.StatusCode == HttpStatusCode.NotFound)
+            return null;
+
+        Verifier(reponse);
+        return await reponse.Content.ReadAsByteArrayAsync();
+    }
+
     /// <param name="action">valider, refuser ou verser</param>
     public Task<ResultatActionDto> ActionRemboursementAsync(Guid id, string action) =>
         PostAsync<ResultatActionDto>($"api/finances/remboursements/{id}/{action}", new { });
